@@ -48,7 +48,7 @@ public class UIMenuManager : Singleton<UIMenuManager>
 
         m_vAutoRoleToggle.isOn = (bool)PhotonNetwork.CurrentRoom.CustomProperties["IsAutoRole"];
 
-        if((int)PhotonNetwork.CurrentRoom.CustomProperties["NumberOfMafia"]==-1)
+        if((int)PhotonNetwork.CurrentRoom.CustomProperties["NumberOfMafia"] == -1)
         {
             m_vNumberOfMafiaInputField.text = "";
         }

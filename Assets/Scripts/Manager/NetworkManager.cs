@@ -21,21 +21,18 @@ public class NetworkManager : SingletonPunCallbacks<NetworkManager>
 
     private void StartSetting()
     {
-        //DisconnectPanel.SetActive(false);
-        //StartCoroutine("DestroyBullet");
-        Spawn();
+        SpawnPlayer();
     }
 
-    public void Spawn()
+    public void SpawnPlayer()
     {
-        //PhotonNetwork.Instantiate("Player", new Vector3(Random.Range(0f, 3f), Random.Range(2f, 5f), 0), Quaternion.identity);
-
-        PhotonNetwork.Instantiate("Player", new Vector3(0.033f, 3.153f,0), Quaternion.identity);
+        PhotonNetwork.Instantiate("Player", MapManager.I.GetRandomPlayerSpawnPosition(), Quaternion.identity);
     }
 
+    // 새 플레이어가 입장하면 기존 플레이어의 데이터를 동기화 한다.
     public override void OnPlayerEnteredRoom(Player newPlayer)
     {
-        if(newPlayer!=PhotonNetwork.LocalPlayer)
+        if(newPlayer != PhotonNetwork.LocalPlayer)
         {
             GameObject tagObject = (GameObject)PhotonNetwork.LocalPlayer.TagObject;
             tagObject.GetComponent<PlayerController>().InvokeProperties();

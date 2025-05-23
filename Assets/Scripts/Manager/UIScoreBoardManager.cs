@@ -81,7 +81,7 @@ public class UIScoreBoardManager : Singleton<UIScoreBoardManager>
                 //    if (GameManager.I.GetPlayerController().a_ePlayerState == E_PlayerState.Alive)
                 //        m_dicScoreBoardItems[_iActorNumber].transform.SetParent(m_vAlivePlayerListTransform);
                 //}
-                if ((GameManager.I.GetPlayerController().a_ePlayerState != E_PlayerState.Alive) || (GameManager.I.GetPlayerRole() == E_PlayerRole.Mafia))
+                if ((GameManager.I.GetPlayerController().a_ePlayerState != E_PlayerState.Alive) || (GameManager.I.GetPlayerRole() == E_PlayerRole.Mafia) || (GameManager.I.a_eGameState==E_GAMESTATE.Cooling))
                     m_dicScoreBoardItems[_iActorNumber].transform.SetParent(m_vMissingPlayerListTransform);
 
                 if (!m_dicMissingPlayerItems.ContainsKey(_iActorNumber))

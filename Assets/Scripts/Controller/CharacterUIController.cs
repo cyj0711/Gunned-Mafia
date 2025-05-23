@@ -38,7 +38,9 @@ public class CharacterUIController : MonoBehaviour
         if (!m_vPhotonView.IsMine)
         {
             if (GameManager.I.GetPlayerController(PhotonNetwork.LocalPlayer.ActorNumber).a_ePlayerState == E_PlayerState.Alive)
+            {
                 m_vCanvasBody.SetActive(false);
+            }
         }
 
         m_iLayerBlockAll = 1 << LayerMask.NameToLayer("BlockAll");

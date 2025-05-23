@@ -62,8 +62,7 @@ public class LobbyManager : SingletonPunCallbacks<LobbyManager>
     {
         foreach (RoomInfo _room in roomList)
         {
-            // 방이 삭제됨
-            if (_room.RemovedFromList == true)
+            if (_room.RemovedFromList == true)  // 방이 삭제됨
             {
                 if (m_dicRoomData.ContainsKey(_room.Name))
                 {
@@ -77,7 +76,7 @@ public class LobbyManager : SingletonPunCallbacks<LobbyManager>
                 vRoomData.SetRoomInfo(_room);
                 m_dicRoomData.Add(_room.Name, vRoomData);
             }
-            else // 기존 방 정보 갱신
+            else    // 기존 방 정보 갱신
             {
                 m_dicRoomData[_room.Name].SetRoomInfo(_room);
             }
@@ -125,7 +124,9 @@ public class LobbyManager : SingletonPunCallbacks<LobbyManager>
         roomOption.IsOpen = true; //방이 열려있는지 닫혀있는지 설정
         roomOption.IsVisible = true; //비공개 방 여부
         roomOption.CustomRoomPropertiesForLobby = new string[] { "Password" };
-        roomOption.CustomRoomProperties = new ExitGames.Client.Photon.Hashtable() { {"Password", m_vCreateRoomPasswordInputField.text },{ "IsAutoRole", m_vAutoRoleToggle.isOn }, { "NumberOfMafia", m_iNumberOfMafia }, { "NumberOfDetective", m_iNumberOfDetective } };
+        roomOption.CustomRoomProperties = new ExitGames.Client.Photon.Hashtable() { 
+            {"Password", m_vCreateRoomPasswordInputField.text },{ "IsAutoRole", m_vAutoRoleToggle.isOn }, 
+            { "NumberOfMafia", m_iNumberOfMafia }, { "NumberOfDetective", m_iNumberOfDetective } };
 
         PhotonNetwork.CreateRoom(m_vRoomNameInputField.text, roomOption, null);
 

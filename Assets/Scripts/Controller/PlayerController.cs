@@ -71,17 +71,19 @@ public class PlayerController : MonoBehaviourPunCallbacks, IPunObservable, IPunI
         a_vCharacterUIController.a_ePlayerState = m_ePlayerState;
         m_vScoreBoardItemController.UpdatePlayerState(m_ePlayerState);
 
+        // 사망한 플레이어는 다른 플레이어의 직업을 알게 된다.
         if (m_ePlayerState == E_PlayerState.Missing)
         {
             if (m_vPhotonView.IsMine)
                 UIScoreBoardManager.I.UpdateAllPlayerScoreBoard();
         }
+        // 사망한 플레이어 시체의 신원이 확인되면 해당 플레이어의 직업이 공개된다.
         else if (m_ePlayerState == E_PlayerState.Dead)
         {
-            m_vScoreBoardItemController.UpdatePlayerRealRole(); // 사망이 확인 된 플레이어의 진짜 직업 공개
+            m_vScoreBoardItemController.UpdatePlayerRealRole();
         }
 
-        // 살아있는 플레이어는 유령 플레이어를 볼 수 없다.
+        // 살아있는 플레이어는 죽은 플레이어의 유령 모습을 볼 수 없다.
         if (m_ePlayerState != E_PlayerState.Alive)
         {
             if (GameManager.I.GetPlayerController(PhotonNetwork.LocalPlayer.ActorNumber).m_ePlayerState == E_PlayerState.Alive)
@@ -98,8 +100,6 @@ public class PlayerController : MonoBehaviourPunCallbacks, IPunObservable, IPunI
                 m_vCharacterUIController.SetCanvasBodyActive(false);
             }
         }
-
-
     }
     //******************************* Player Role ********************************
     [SerializeField] private E_PlayerRole m_ePlayerRole;
@@ -130,7 +130,8 @@ public class PlayerController : MonoBehaviourPunCallbacks, IPunObservable, IPunI
         m_vPhotonView.RPC(functionName, RpcTarget.All, value);
     }
 
-    public void InvokeProperties()  // Synchronization properites에 새 속성을 넣을경우 여기에 반드시 추가한다.(변수명이 아닌 get set 명임!!)
+    // Synchronization properites에 새 속성을 넣을경우 여기에 반드시 추가한다.(변수명이 아닌 get set 명의 사용을 반드시 확인)
+    public void InvokeProperties()  
     {
         a_iCurrentHealth = m_iCurrentHealth;
         a_ePlayerState = m_ePlayerState;
@@ -159,6 +160,8 @@ public class PlayerController : MonoBehaviourPunCallbacks, IPunObservable, IPunI
             // 2D 카메라
             CameraManager.I.SetCinemachineCameraFollowAt(transform);
             LightManager.I.SetPlayerLightPosition(transform);
+
+            gameObject.AddComponent(typeof(AudioListener));
         }
 
     }
@@ -218,24 +221,32 @@ public class PlayerController : MonoBehaviourPunCallbacks, IPunObservable, IPunI
     void Update()
     {
         /* 위치 동기화는 transformView Component를 안 쓰고 OnPhotonSerializeView와 이 코드를 쓰면 빠르고 버그도 없어서 좋다 */
-        // IsMine이 아닌 것들은 부드럽게 위치 동기화
+        // 로컬이 아닌 플레이어 오브젝트 위치를 보간한다.
         if (!m_vPhotonView.IsMine)
         {
-            if ((transform.position - m_vCurrentPosition).sqrMagnitude >= 1) // 너무 멀리 떨어져있으면 바로 순간이동
+            // 너무 멀리 떨어져있으면 즉시 이동
+            if ((transform.position - m_vCurrentPosition).sqrMagnitude >= 1) 
                 transform.position = m_vCurrentPosition;
+            // 적당히 떨어져있으면 부드럽게 이동
             else
-                transform.position = Vector3.Lerp(transform.position, m_vCurrentPosition, Time.deltaTime * 10); // 적당히 떨어져있으면 부드럽게 이동
+                transform.position = Vector3.Lerp(transform.position, m_vCurrentPosition, Time.deltaTime * 10);
         }
     }
 
     public void Hit(int _idamage, int _iShooterActorNumber, int _iWeaponID)
     {
+        // 준비시간에는 총에 맞아도 체력이 닳지 않음
+        if (GameManager.I.a_eGameState == E_GAMESTATE.Prepare || GameManager.I.a_eGameState == E_GAMESTATE.Wait)
+            return;
+
         a_iCurrentHealth = m_iCurrentHealth - _idamage;
         a_iLastAttackerActorNumber = _iShooterActorNumber;
         a_iLastDamagedWeaponID = _iWeaponID;
 
         if (m_iCurrentHealth <= 0 && m_ePlayerState == E_PlayerState.Alive)  // 플레이어 사망
         {
+            m_vCharacterObject.GetComponent<Collider2D>().enabled = false;
+
             m_ePlayerState = E_PlayerState.Missing;
             a_ePlayerState = E_PlayerState.Missing;
 
@@ -277,15 +288,15 @@ public class PlayerController : MonoBehaviourPunCallbacks, IPunObservable, IPunI
         else m_vCharacterAnimationController.SetWalk(false);
     }
 
-    public void TeleportPlayer(float _fPositionX, float _fPositionY)
+    public void TeleportPlayer(Vector3 _vPosition)
     {
-        m_vPhotonView.RPC(nameof(TeleportPlayerRPC), RpcTarget.AllViaServer, _fPositionX, _fPositionY);
+        m_vPhotonView.RPC(nameof(TeleportPlayerRPC), RpcTarget.AllViaServer, _vPosition);
     }
 
     [PunRPC]
-    private void TeleportPlayerRPC(float _fPositionX, float _fPositionY)
+    private void TeleportPlayerRPC(Vector3 _vPosition)
     {
-        transform.position = new Vector3(_fPositionX, _fPositionY);
+        transform.position = _vPosition;
     }
 
     // angle을 통해 유저가 오른쪽을 보는지 왼쪽을 보는지 확인
@@ -331,19 +342,15 @@ public class PlayerController : MonoBehaviourPunCallbacks, IPunObservable, IPunI
 
     public void OnPhotonSerializeView(PhotonStream stream, PhotonMessageInfo info)
     {
-        /* writing일때 구절과 reading일때 구절은 각 줄이 같은 변수를 대하도록 한다.
-        이를테면, 첫번쨰 줄의 stream.SendNext(transform.position)와 curPos = (Vector3)stream.ReceiveNext() 은 같은 위치 좌표에 대한 거고
-        두번째 줄의 stream.SendNext(HealthImage.fillAmount)와 HealthImage.fillAmount = (float)stream.ReceiveNext();는 같은 체력바에 대한 것이다. */
+        // writing의 데이터 순서와 reading의 데이터 순서를 꼭 동일하게 맞춘다.
 
-        if (stream.IsWriting)    // PV가 IsMine 일 때 작동돼서 넘겨줌
+        if (stream.IsWriting)    // 플레이어 오브젝트가 자기 자신일 때 데이터 송신
         {
             stream.SendNext(transform.position);        // 캐릭터 위치
-            //stream.SendNext(HealthImage.fillAmount);    // 캐릭터 체력
         }
-        else                    // IsMine 아닐 때 작동돼서 받음
+        else                    // 다른 플레이어의 데이터 수신
         {
             m_vCurrentPosition = (Vector3)stream.ReceiveNext();
-            //HealthImage.fillAmount = (float)stream.ReceiveNext();
         }
     }
 

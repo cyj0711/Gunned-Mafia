@@ -24,42 +24,23 @@ public class TargetIndicator : MonoBehaviour
 
     void Update()
     {
-        //if(m_bIsIndicatorActive)
-        //{
-        //Vector3 targetDirection = m_vTargetPosition - m_vMainCamera.ScreenToWorldPoint(new Vector3(Screen.width / 2, Screen.height / 2, m_vMainCamera.nearClipPlane));
-        //float distanceToTarget = targetDirection.magnitude;
-
-        //if (distanceToTarget < offScreenThreshold)
-        //{
-        //    //gameObject.SetActive(false);
-        //    //isIndicatorActive = false;
-        //}
-        //else
-        //{
         Vector3 targetViewPortPosition = m_vMainCamera.WorldToViewportPoint(m_vTargetPosition);
 
         // OnScreen
-        if (targetViewPortPosition.z > 0 && targetViewPortPosition.x > 0 && targetViewPortPosition.x < 1 && targetViewPortPosition.y > 0 && targetViewPortPosition.y < 1)
+        if (targetViewPortPosition.z > 0 && 
+            targetViewPortPosition.x > 0 && targetViewPortPosition.x < 1 && 
+            targetViewPortPosition.y > 0 && targetViewPortPosition.y < 1)
         {
-            //gameObject.SetActive(false);
-
-            //transform.position = m_vTargetPosition;
             SmoothLerp(m_vTargetPosition);
         }
         //  OffScreen
         else
         {
-            //gameObject.SetActive(true);
-            Vector3 screenEdge = m_vMainCamera.ViewportToWorldPoint(new Vector3(Mathf.Clamp(targetViewPortPosition.x, 0.04f, 0.96f), Mathf.Clamp(targetViewPortPosition.y, 0.07f, 0.93f), m_vMainCamera.nearClipPlane));
-            //transform.position = new Vector3(screenEdge.x, screenEdge.y, 0);
+            Vector3 screenEdge = m_vMainCamera.ViewportToWorldPoint(new Vector3(Mathf.Clamp(targetViewPortPosition.x, 0.04f, 0.96f), 
+                Mathf.Clamp(targetViewPortPosition.y, 0.07f, 0.93f), m_vMainCamera.nearClipPlane));
+            
             SmoothLerp(new Vector3(screenEdge.x, screenEdge.y, 0));
-
-            //Vector3 direction = targetPosition - transform.position;
-            //float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            //transform.rotation = Quaternion.Euler(0, 0, angle);
         }
-        //}
-        //}
     }
 
     private void SmoothLerp(Vector3 _vTargetPosition)

@@ -7,7 +7,7 @@ using Photon.Realtime;
 public class BulletController : MonoBehaviourPunCallbacks
 {
     [SerializeField] private PhotonView m_vPhotonView;
-    float m_fBulletSpeed = 4;
+    float m_fBulletSpeed = 12;
 
     int m_iShooterActorNumber = -1;
     WeaponData m_vWeaponData;
@@ -35,22 +35,23 @@ public class BulletController : MonoBehaviourPunCallbacks
         m_vObjectPool = _vObjectPool;
     }
 
-    private void OnTriggerEnter2D(Collider2D col)   // col을 RPC의 매개변수로 줄 수 없다.
+    private void OnTriggerEnter2D(Collider2D col)
     {
         if (col.gameObject.layer == LayerMask.NameToLayer("BlockAll"))
         {
             m_vObjectPool.DeactiveatePoolItem(gameObject);
         }
-
-        if (col.gameObject.layer == LayerMask.NameToLayer("Player"))    // 느린쪽(즉 맞는사람)에 맞춰서 충돌을 판정해 좀더 유저들이 쾌적한 싸움을 경험하게 한다.
+        
+        if (col.gameObject.layer == LayerMask.NameToLayer("Player"))    
         {
             PhotonView vTargetPhotonView = col.GetComponent<PhotonView>();
 
             if (vTargetPhotonView.Owner.ActorNumber != m_iShooterActorNumber)
             {
+                // 총에 맞은 클라이언트가 충돌 판정을 확인해서 좀 더 쾌적한 전투를 경험하게 한다.
                 if (vTargetPhotonView.IsMine)
                 {
-                    PlayerController vTargetPlayer = col.GetComponentInParent<PlayerController>();
+                    PlayerController vTargetPlayer = GameManager.I.GetPlayerController();
                     vTargetPlayer.Hit(m_vWeaponData.a_iDamage, m_iShooterActorNumber, m_vWeaponData.a_iWeaponId);
                 }
                 m_vObjectPool.DeactiveatePoolItem(gameObject);

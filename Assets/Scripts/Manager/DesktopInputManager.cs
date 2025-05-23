@@ -13,9 +13,12 @@ public class DesktopInputManager : Singleton<DesktopInputManager>
         // 모바일 구동시 DesktopInputManager 비활성화.
         if (Application.platform != RuntimePlatform.WindowsEditor && Application.platform != RuntimePlatform.WindowsPlayer)
             gameObject.SetActive(false);
-
-        m_vLocalPlayer = GameManager.I.GetPlayerController();
-        iLayerTouchable = 1 << LayerMask.NameToLayer("Touchable");
+        else
+        {
+            m_vLocalPlayer = GameManager.I.GetPlayerController();
+            iLayerTouchable = 1 << LayerMask.NameToLayer("Touchable");
+            ChatManager.I.SetChatUIForDesktop();
+        }
     }
 
     void Update()
@@ -34,22 +37,16 @@ public class DesktopInputManager : Singleton<DesktopInputManager>
         // 총 발사
         if (Input.GetMouseButton(0))
         {
-            //Debug.Log(Input.mousePosition);
-
-            // 클릭한곳에 버튼 등 상호작용 오브젝트가 있으면 총을 쏘지않고 해당 상호작용을 진행함
-            RaycastHit2D hit = Physics2D.Raycast(Camera.main.ScreenToWorldPoint(Input.mousePosition), Vector2.zero, Mathf.Infinity, iLayerTouchable);
+            // 클릭한곳에 버튼 등 상호작용 오브젝트가 없으면 총을 발사함
+            RaycastHit2D hit = Physics2D.Raycast(Camera.main.ScreenToWorldPoint(Input.mousePosition), 
+                Vector2.zero, Mathf.Infinity, iLayerTouchable);
             if (hit.collider != null)
-            {
                 return;
-            }
-            //if (EventSystem.current.IsPointerOverGameObject())
-            //{
-            //    return;
-            //}
 
             m_vLocalPlayer.a_vWeaponController.Shoot();
 
         }
+
         // 발사 중지
         else if (Input.GetMouseButtonUp(0))
         {

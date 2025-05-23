@@ -137,6 +137,7 @@ public class ChatManager : Singleton<ChatManager>
     public void UserChatInput(string _strChat)
     {
         m_vInputField.text = "";
+
         if (_strChat == "")
             return;
 
@@ -145,7 +146,8 @@ public class ChatManager : Singleton<ChatManager>
 
     public void SendChat(E_ChatType _eChatType, string _strChat, bool _bIsTeamChat = false)
     {
-        m_vPhotonView.RPC(nameof(ChatRPC), RpcTarget.AllViaServer, (int)_eChatType, PhotonNetwork.LocalPlayer.ActorNumber, _strChat, _bIsTeamChat);
+        m_vPhotonView.RPC(nameof(ChatRPC), RpcTarget.AllViaServer, 
+            (int)_eChatType, PhotonNetwork.LocalPlayer.ActorNumber, _strChat, _bIsTeamChat);
     }
 
     [PunRPC]
@@ -160,12 +162,11 @@ public class ChatManager : Singleton<ChatManager>
                     if (GameManager.I.GetPlayerController().a_ePlayerState != E_PlayerState.Alive)
                     {
                         m_vChatText.text += "\r\n" + "<b><color=#" + ColorUtility.ToHtmlStringRGB(UIColor.TextGray) + ">" + "(dead) " + "</color>" + 
-                            "<color=#" + ColorUtility.ToHtmlStringRGB(UIColor.TextYellow) + ">" + GameManager.I.GetPlayerNickName(_iSenderActorNumber) + "</color></b>" + ": " + _strChatMessage;
+                            "<color=#" + ColorUtility.ToHtmlStringRGB(UIColor.TextYellow) + ">" + 
+                            GameManager.I.GetPlayerNickName(_iSenderActorNumber) + "</color></b>" + ": " + _strChatMessage;
                     }
                     else
-                    {
                         return;
-                    }
                 }
                 // 팀 채팅은 마피아끼리만 대화할 수 있다.
                 else if (_bIsTeamChat)
@@ -173,17 +174,17 @@ public class ChatManager : Singleton<ChatManager>
                     if (GameManager.I.GetPlayerRole() == E_PlayerRole.Mafia)
                     {
                         m_vChatText.text += "\r\n" + "<b><color=#" + ColorUtility.ToHtmlStringRGB(UIColor.TextGray) + ">" + "(team) " + "</color>" +
-                            "<color=#" + ColorUtility.ToHtmlStringRGB(UIColor.TextRed) + ">" + GameManager.I.GetPlayerNickName(_iSenderActorNumber) + "</color></b>" + ": " + _strChatMessage;
+                            "<color=#" + ColorUtility.ToHtmlStringRGB(UIColor.TextRed) + ">" + 
+                            GameManager.I.GetPlayerNickName(_iSenderActorNumber) + "</color></b>" + ": " + _strChatMessage;
                     }
                     else
-                    {
                         return;
-                    }
                 }
                 // 살아있는 플레이어들의 전체 채팅
                 else
                 {
-                    m_vChatText.text += "\r\n" + "<b><color=#" + (GameManager.I.GetPlayerRole(_iSenderActorNumber) == E_PlayerRole.Detective ? ColorUtility.ToHtmlStringRGB(UIColor.TextBlue) : ColorUtility.ToHtmlStringRGB(UIColor.TextGreen)) + ">"
+                    m_vChatText.text += "\r\n" + "<b><color=#" + (GameManager.I.GetPlayerRole(_iSenderActorNumber) == E_PlayerRole.Detective ? 
+                        ColorUtility.ToHtmlStringRGB(UIColor.TextBlue) : ColorUtility.ToHtmlStringRGB(UIColor.TextGreen)) + ">"
                         + GameManager.I.GetPlayerNickName(_iSenderActorNumber) + "</color></b>" + ": " + _strChatMessage;
                 }
                 break;
@@ -202,14 +203,14 @@ public class ChatManager : Singleton<ChatManager>
         }
 
         // 플레이어가 채팅 스크롤바를 올려서 과거 채팅을 보고있을 땐 새 채팅이 와도 채팅창을 아래로 내리지 않는다.
-        if (m_vScrollBar.value <= 0 || PhotonNetwork.LocalPlayer.ActorNumber== _iSenderActorNumber || !m_vInputField.isFocused)
+        if (m_vScrollBar.value <= 0 || PhotonNetwork.LocalPlayer.ActorNumber == _iSenderActorNumber || !m_vInputField.isFocused)
         { 
             // 새 채팅이 올때마다 채팅창을 제일 아래로 갱신한다.
             StartCoroutine(nameof(ScrollToBottom));
         }
     }
 
-    // UGUI의 스케줄러 문제로 한 프레임 뒤에 Scroll Rect를 계산해야하므로 Coroutine으로 프레임을 기다린다.
+    // 채팅 내용이 완전히 렌더링 된 후, 즉 다음 프레임까지 기다렸다가 채팅창을 아래로 내려 최신 채팅을 유지한다.
     IEnumerator ScrollToBottom()
     {
         yield return new WaitForEndOfFrame();

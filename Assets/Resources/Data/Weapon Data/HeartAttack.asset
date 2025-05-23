@@ -22,7 +22,13 @@ MonoBehaviour:
   m_fReloadTime: 0
   m_bAutoFire: 0
   m_fRateOfFire: 0
+  m_fMaxRecoilAmount: 0
+  m_fRecoilIncreaseRate: 0
+  m_fRecoilDecreaseRate: 0
+  m_fZoomFactor: 0
+  m_eEquipType: 0
   m_eWeaponType: 0
-  m_eBulleyType: 0
   m_vWeaponPrefab: {fileID: 0}
   m_vBulletPrefab: {fileID: 0}
+  m_vShotSound: {fileID: 0}
+  m_vReloadSound: {fileID: 8300000, guid: e5198250a6a57408bb36e14bc4a322c4, type: 3}

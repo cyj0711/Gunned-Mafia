@@ -110,7 +110,6 @@ public class MobileInputManager : Singleton<MobileInputManager>//, IBeginDragHan
                             continue;
                         }
                     }
-                    // Debug.Log(hit.collider);
 
                     if (vTouchPosition.x < Screen.width / 2) // Left Touch begin
                     {
@@ -156,9 +155,7 @@ public class MobileInputManager : Singleton<MobileInputManager>//, IBeginDragHan
                         Vector2 vLeverPos = vTouchPosition - vLeftTouchDownPosition;
 
                         if (Vector3.Distance(vTouchPosition, vLeftTouchDownPosition) > m_fLeverMovementLimit)
-                        {
                             vLeverPos = (vTouchPosition - vLeftTouchDownPosition).normalized * m_fLeverMovementLimit;
-                        }
 
                         m_vLeftLever.localPosition = vLeverPos;
 
@@ -169,9 +166,7 @@ public class MobileInputManager : Singleton<MobileInputManager>//, IBeginDragHan
                         Vector2 vLeverPos = vTouchPosition - vRightTouchDownPosition;
 
                         if (Vector3.Distance(vTouchPosition, vRightTouchDownPosition) > m_fLeverMovementLimit)
-                        {
                             vLeverPos = (vTouchPosition - vRightTouchDownPosition).normalized * m_fLeverMovementLimit;
-                        }
 
                         m_vRightLever.localPosition = vLeverPos;
                         if(vLeverPos!=Vector2.zero)
@@ -180,9 +175,6 @@ public class MobileInputManager : Singleton<MobileInputManager>//, IBeginDragHan
                         // 레버를 움직였을때 총을 조준함
                         if (m_vRightLever.localPosition!=Vector3.zero)
                         {
-                            //Vector3 vTargetPosition = Vector3.zero;
-                            //Vector3 vLeverPosition = m_vRightLever.localPosition;
-                            // float fAngle = Mathf.Atan2(vLeverPosition.y - vTargetPosition.y, vLeverPosition.x - vTargetPosition.x) * Mathf.Rad2Deg;
                             float fAngle = Mathf.Atan2(m_vRightLever.localPosition.y, m_vRightLever.localPosition.x) * Mathf.Rad2Deg;
 
                             m_vLocalPlayer.SetDirection(fAngle);
@@ -214,13 +206,11 @@ public class MobileInputManager : Singleton<MobileInputManager>//, IBeginDragHan
 
                         m_vLocalPlayer.a_vWeaponController.StopShooting();
 
-                        Debug.Log("Aim Lock EndTouch : " + m_bIsAimLockMode);
                         // 조준 고정 상태가 아닐때만 조준을 해제한다.
                         if (!m_bIsAimLockMode)
                         {
                             m_vAimVector = Vector3.zero;
                             m_vLocalPlayer.a_vWeaponController.ToggleAim(false);
-                            Debug.Log("End TOuch exe");
                         }
                     }
                 }

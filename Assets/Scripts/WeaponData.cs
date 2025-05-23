@@ -94,4 +94,12 @@ public class WeaponData : ScriptableObject
     [SerializeField]
     private GameObject m_vBulletPrefab;
     public GameObject a_vBulletPrefab { get { return m_vBulletPrefab; } }
+
+    [SerializeField]
+    private AudioClip m_vShotSound;
+    public AudioClip a_vShotSound { get { return m_vShotSound; } }
+
+    [SerializeField]
+    private AudioClip m_vReloadSound;
+    public AudioClip a_vReloadSound { get { return m_vReloadSound; } }
 }

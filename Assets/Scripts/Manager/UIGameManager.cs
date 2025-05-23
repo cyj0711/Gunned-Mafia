@@ -29,6 +29,8 @@ public class UIGameManager : Singleton<UIGameManager>
     float m_fNotificationYMoveSize; // 알림 메시지가 새로 생길때마다 기존 메세지가 밑으로 가는 정도(알림메세지 프리팹의 height + vertical layout group의 spacing 의 합임
     Vector3 m_vOriginPosition;
 
+    const float FLOAT_NOTIFICATION_MOVE_TIME = 0.2f;
+
     void Start()
     {
         SetGameState();
@@ -148,17 +150,16 @@ public class UIGameManager : Singleton<UIGameManager>
 
     private IEnumerator NotificationSmoothMoveCoroutine(string _strText)
     {
-        float elapsedTime = 0.0f;
-        float fMoveTime = 0.2f;
+        float fElapsedTime = 0.0f;
 
         Vector3 vTargetPosition = m_vOriginPosition + new Vector3(0f, -m_fNotificationYMoveSize, 0f);
 
         /* 전체 메세지들을 아래로 살짝 내리는 단계 */
 
-        while (elapsedTime < fMoveTime)
+        while (fElapsedTime < FLOAT_NOTIFICATION_MOVE_TIME)
         {
-            m_vNotificationContainerTransform.localPosition = Vector3.Lerp(m_vOriginPosition, vTargetPosition, elapsedTime / fMoveTime);
-            elapsedTime += Time.deltaTime;
+            m_vNotificationContainerTransform.localPosition = Vector3.Lerp(m_vOriginPosition, vTargetPosition, fElapsedTime / FLOAT_NOTIFICATION_MOVE_TIME);
+            fElapsedTime += Time.deltaTime;
             yield return null;
         }
 
@@ -172,8 +173,6 @@ public class UIGameManager : Singleton<UIGameManager>
         vNotificationItem.transform.SetParent(m_vNotificationContainerTransform);
         vNotificationItem.transform.SetAsFirstSibling();    // 새 알림 메세지는 항상 위에서부터 표시된다.
         vNotificationItem.transform.localScale = new Vector3(1f, 1f, 1f);
-
-
     }
 
     // 모든 플레이어에게 알림 메세지 전송

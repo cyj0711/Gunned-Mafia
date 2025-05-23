@@ -32,3 +32,5 @@ MonoBehaviour:
     type: 3}
   m_vBulletPrefab: {fileID: 4134786016387921403, guid: 3fe84a997fe5645478555b09abacd45e,
     type: 3}
+  m_vShotSound: {fileID: 8300000, guid: 7c4a3d1f00c983f4d9fd803aa4ff439f, type: 3}
+  m_vReloadSound: {fileID: 8300000, guid: e5198250a6a57408bb36e14bc4a322c4, type: 3}

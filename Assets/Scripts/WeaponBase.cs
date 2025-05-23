@@ -20,6 +20,12 @@ public abstract class WeaponBase : MonoBehaviour, IPunInstantiateMagicCallback
     private GameObject m_vWeaponSkinObject;
     [SerializeField]
     private Rigidbody2D m_vRigidbody;
+    [SerializeField]
+    private AudioSource m_vShotAudioSource;
+    public AudioSource a_vShotAudioSource { get => m_vShotAudioSource; }
+    [SerializeField]
+    private AudioSource m_vReloadAudioSource;
+    public AudioSource a_vReloadAudioSource { get => m_vReloadAudioSource; }
 
     private Collider2D m_vWeaponSkinCollider;
 
@@ -83,12 +89,23 @@ public abstract class WeaponBase : MonoBehaviour, IPunInstantiateMagicCallback
     public abstract float Shoot(float _fAngle, int _iShooterActorNumber);
 
     [PunRPC]
-    public void ShootRPC(Vector3 vPosition, Quaternion vRotation, int iShooterActorNumber, int iWeaponID)
+    public void ShootRPC(Vector3 vPosition, float fRotation, int iShooterActorNumber, int iWeaponID)
     {
-        GameObject vPooledBullet = ObjectPoolingManager.I.a_vBulletObjectPool.ActivatePoolItem();
-        if (vPooledBullet != null)
-            vPooledBullet.GetComponent<BulletController>().SetBulletData(iShooterActorNumber, iWeaponID, vPosition, vRotation, ObjectPoolingManager.I.a_vBulletObjectPool);
-        // Instantiate(m_vBulletObject, vPosition, vRotation).GetComponent<BulletController>().SetBulletData(iShooterActorNumber, iWeaponID);
+        // 쏘는 무기가 샷건이면 한번에 10발을 쏘고 일반 무기는 한발만 쏜다.
+        int iNumberOfBulletToShot = DataManager.I.GetWeaponDataWithID(iWeaponID).a_eWeaponType == E_WeaponType.Shotgun ? 10 : 1;
+        float fRandomRotation = 0f; // for shotgun rotation
+
+        for (int i = 0; i < iNumberOfBulletToShot; i++)
+        {
+            GameObject vPooledBullet = ObjectPoolingManager.I.a_vBulletObjectPool.ActivatePoolItem();
+            if (vPooledBullet != null)
+                vPooledBullet.GetComponent<BulletController>().SetBulletData(
+                    iShooterActorNumber, iWeaponID, vPosition, 
+                    Quaternion.Euler(0f, 0f, fRotation + fRandomRotation), ObjectPoolingManager.I.a_vBulletObjectPool);
+
+            fRandomRotation = UnityEngine.Random.Range(-15f, 15f);
+        }
+        m_vShotAudioSource.PlayOneShot(m_vWeaponData.a_vShotSound);
     }
 
     //[PunRPC]

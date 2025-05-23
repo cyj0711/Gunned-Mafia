@@ -94,17 +94,19 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
         m_dicWeaponInventory.Clear();
     }
 
-    // 플레이어가 마우스를 누르면 이 함수가 호출되어 총알 발사
+    // 플레이어가 마우스를 누르면 총알 발사
     public void Shoot()
     {
         if (m_vCurrentWeapon != null)
         {
-            // 모바일 기기는 autoFire 무기가 아니더라도 autoFire를 지원한다 (사격 보정)
+            // 첫 사격이거나, 연사가 가능한 무기거나, 모바일 기기일 경우(모바일은 사격 보정을 위해 무기를 autoFire를 지원한다.) 총을 발사한다.
             if ((Application.platform == RuntimePlatform.IPhonePlayer || Application.platform == RuntimePlatform.Android
                 || m_vCurrentWeapon.a_vWeaponData.a_bAutoFire || !m_bIsShooting) && !m_bIsReloading)
             {
-                // 총기 발사 및 반동
-                float fWeaponRecoil = m_vCurrentWeapon.Shoot(transform.rotation.eulerAngles.z + Random.Range(-m_fCurrentRecoil, m_fCurrentRecoil), PhotonNetwork.LocalPlayer.ActorNumber);
+                // 총을 쏠때마다 반동 값을 부여힌다. 반동값은 총을 계속 쏠수록 높아진다.
+                float fWeaponRecoil = m_vCurrentWeapon.Shoot(transform.rotation.eulerAngles.z 
+                    + Random.Range(-m_fCurrentRecoil, m_fCurrentRecoil), PhotonNetwork.LocalPlayer.ActorNumber);
+
                 m_fCurrentRecoil = Mathf.Min(m_fCurrentRecoil + fWeaponRecoil, m_vCurrentWeapon.a_vWeaponData.a_fMaxRecoilAmount);
 
                 // 반동 안정화
@@ -118,7 +120,7 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
         }
     }
 
-    // 1초마다 현재 무기의 a_fRecoilDecreaseRate 만큼 반동을 감소한다.
+    // 현재 무기의 초당 a_fRecoilDecreaseRate 값 만큼 반동을 감소한다.
     private IEnumerator DecreaseRecoilCoroutine()
     {
         while (m_fCurrentRecoil > 0f && m_vCurrentWeapon != null)
@@ -146,7 +148,7 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
         if (m_vCurrentWeapon == null || m_bIsReloading) return;
 
         m_bIsAiming = _bIsAiming;
-        Debug.Log("Is Aiming : " + m_bIsAiming);
+
         // 조준
         if (m_bIsAiming)
         {
@@ -178,16 +180,17 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
     {
         Vector3 vLastMousePosition = Input.mousePosition;
         bool bIsClickedFrame = true;    // AimCoroutine 이 호출된 바로 그 프레임인지 확인(우클릭 누르자마자 바로 조준하는 용도)
+        const float FLOAT_CORRECTION_RATE = 0.2f;   // 마우스가 움직일때마다 카메라가 너무 흔들리지 않도록 보정값을 부여  
 
         while (m_bIsAiming)
         {
             Vector3 vCurrentMousePosition = Input.mousePosition;
 
-            // if (Vector3.Distance(vLastMousePosition, vCurrentMousePosition) > 0.2f 의  0.2f 는 보정값임.
-            if (Vector3.Distance(vLastMousePosition, vCurrentMousePosition) > 0.2f || bIsClickedFrame)
+            // 현재 마우스 위치가 이전 프레임 마우스 위치와 FLOAT_CORRECTION_RATE 값 이상의 차이가 나면 카메라 위치를 옮긴다.
+            if (Vector3.Distance(vLastMousePosition, vCurrentMousePosition) > FLOAT_CORRECTION_RATE || bIsClickedFrame)
             {
                 Vector3 vAimPosition = Camera.main.ScreenToWorldPoint(new Vector3(Input.mousePosition.x,
-            Input.mousePosition.y, -Camera.main.transform.position.z)) - transform.parent.transform.position;
+                Input.mousePosition.y, -Camera.main.transform.position.z)) - transform.parent.transform.position;
 
                 // 조준하고자 하는 마우스 위치와 플레이어의 거리는 무기의 조준 임계치를 넘을 수 없다.
                 if (vAimPosition.magnitude > m_vCurrentWeapon.a_vWeaponData.a_fZoomFactor)
@@ -196,7 +199,6 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
                 }
 
                 CameraManager.I.SetCameraFollowerPosition(vAimPosition);
-
             }
             vLastMousePosition = vCurrentMousePosition;
             bIsClickedFrame = false;
@@ -212,8 +214,8 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
         {
             // 조준을 잠금한 상태면 조준 비율이 잠금 당시의 조준 길이의 비율로 고정된다.
             float fLeverMoveRate = (MobileInputManager.I.a_bIsAimLockMode ?
-                MobileInputManager.I.a_fLeverMoveDistance : MobileInputManager.I.a_vRightLever.localPosition.magnitude)
-                / MobileInputManager.I.a_fLeverMovementLimit;
+                MobileInputManager.I.a_fLeverMoveDistance 
+                : MobileInputManager.I.a_vRightLever.localPosition.magnitude) / MobileInputManager.I.a_fLeverMovementLimit;
 
             // CameraManager.I.SetCameraFollowerPosition(MobileInputManager.I.a_vRightLever.localPosition.normalized * fLeverMoveRate * m_vCurrentWeapon.a_vWeaponData.a_fZoomFactor);
             CameraManager.I.SetCameraFollowerPosition(MobileInputManager.I.a_vAimVector.normalized * fLeverMoveRate * m_vCurrentWeapon.a_vWeaponData.a_fZoomFactor);
@@ -239,6 +241,8 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
         m_vReloadUIImage.gameObject.SetActive(true);
 
         float timer = 0f;
+        AudioSource vCurrentWeaponAudioSource = m_vCurrentWeapon.a_vReloadAudioSource;
+        vCurrentWeaponAudioSource.PlayOneShot(m_vCurrentWeapon.a_vWeaponData.a_vReloadSound);
 
         while (timer < _fReloadTime && m_bIsReloading)
         {
@@ -251,6 +255,8 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
 
             timer += Time.deltaTime;
         }
+
+        vCurrentWeaponAudioSource.Stop();
 
         // 장전이 완료된 후에 총알 UI를 최종적으로 업데이트합니다.
         if (m_bIsReloading)
@@ -512,38 +518,31 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
     public void CheckPickUpWeapon(GameObject vWeaponObject)
     {
         WeaponBase vWeaponBase = vWeaponObject.GetComponent<WeaponBase>();
+
         if(vWeaponBase==null)
-        {
-            Debug.Log("Debug ERROR : " + vWeaponObject + " weaponBase is NULL");
             return;
-        }
 
-        // 만약 닿은 무기의 타입을 이미 가지고 있는 경우, 해당 무기를 획득하지 않는다.
-        if(m_dicWeaponInventory.ContainsKey(vWeaponBase.a_vWeaponData.a_eEquipType))
+        // 닿은 무기의 타입을 가지고 있지 않는 경우에만 해당 무기를 획득한다.
+        if(!m_dicWeaponInventory.ContainsKey(vWeaponBase.a_vWeaponData.a_eEquipType))
         {
-            Debug.Log("Tried to pick up [" + vWeaponBase.a_vWeaponData.a_strWeaponName + "], But [" + vWeaponBase.a_vWeaponData.a_eEquipType + "] type is already equiped!");
-        }
-        else
-        {
-            int iWeaponViewID = vWeaponObject.GetComponent<PhotonView>().ViewID;  // RPC엔 GameObject를 줄 수 없어서 해당 무기 object의 photon view ID를 대신 준다.
+            // RPC엔 GameObject를 줄 수 없어서 해당 무기 object의 photon view ID를 대신 준다.
+            int iWeaponViewID = vWeaponObject.GetComponent<PhotonView>().ViewID;
 
-            GameManager.I.CheckCanPlayerPickUpWeapon(iWeaponViewID, m_vPhotonView.Owner.ActorNumber); // 서버의 GameManager가 무기 획득 여부를 확인한뒤 클라이언트의 PickUpWeapon을 호출
-
+            // 서버의 GameManager가 무기 획득 여부를 확인한뒤 클라이언트의 PickUpWeapon을 호출
+            GameManager.I.CheckCanPlayerPickUpWeapon(iWeaponViewID, m_vPhotonView.Owner.ActorNumber);
         }
     }
 
+    // 서버로 부터 무기 획득 요청을 허락 받으면 무기를 획득한다.
     public void PickUpWeapon(int _iWeaponViewID)
     {
         WeaponBase vWeaponBase = PhotonView.Find(_iWeaponViewID).gameObject.GetComponent<WeaponBase>();
-
-        //m_dicWeaponInventory.Add(vWeaponBase.a_vWeaponData.a_eEquipType, vWeaponBase);
 
         m_vPhotonView.RPC(nameof(PuckUpWeaponRPC), RpcTarget.AllBuffered, _iWeaponViewID);
 
         // 현재 아무 무기도 들고있지 않은 상태면, 획득한 무기를 즉시 장착한다.
         if (m_vCurrentWeapon == null)
         {
-            //pView.RPC(nameof(SetCurrentWeaponRPC), RpcTarget.AllBuffered, weaponViewID);
             a_iCurrentWeaponViewID = _iWeaponViewID;
             vWeaponBase.SetAmmoUI();
             UIGameManager.I.SetAmmoActive(true);
@@ -556,10 +555,10 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
     [PunRPC]
     private void PuckUpWeaponRPC(int iWeaponViewID)
     {
-        // GameObject vWeaponObject = PhotonView.Find(iWeaponViewID).gameObject;
         PhotonView vWeaponPhotonView = PhotonView.Find(iWeaponViewID);
 
-        if (vWeaponPhotonView == null || vWeaponPhotonView.gameObject == null) { return; }
+        if (vWeaponPhotonView == null || vWeaponPhotonView.gameObject == null) 
+            return;
 
         WeaponBase vWeaponBase = vWeaponPhotonView.GetComponent<WeaponBase>();
 
@@ -572,7 +571,6 @@ public class WeaponController : MonoBehaviourPunCallbacks , IPunObservable
 
         vWeaponBase.gameObject.SetActive(false);
 
-        //m_dicWeaponInventory.Add(vWeaponBase.a_vWeaponData.a_eEquipType, vWeaponBase);
         m_dicWeaponInventory[vWeaponBase.a_vWeaponData.a_eEquipType] =  vWeaponBase;
     }
 

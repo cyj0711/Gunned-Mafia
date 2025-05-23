@@ -51,6 +51,7 @@ public class LocationPingController : MonoBehaviour
         if (m_fTimer >= m_fLifeTime)
             Destroy(gameObject);
 
+        // 일정 주기로 위치를 업데이트 하는 핑이라면 해당 위치를 시간마다 갱신한다.
         if (m_bIsUpdatingPing)
         {
             if (m_fUpdateTimer >= m_fUpdateTime)
@@ -59,7 +60,6 @@ public class LocationPingController : MonoBehaviour
                 m_vTargetIndicator.SetTarget(m_vOriginalPosition);
                 m_fUpdateTimer = 0f;
             }
-
             m_fUpdateTimer += Time.deltaTime;
         }
 

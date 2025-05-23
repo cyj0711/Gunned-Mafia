@@ -30,15 +30,15 @@ public class GameManager : Singleton<GameManager>
     private Dictionary<int, string> m_dicPlayerNickName = new Dictionary<int, string>();
 
     /* 방 속성(유저(방장)가 설정 가능) */
-    double m_dPropertyTimeForPrepare;   // 준비 시간
-    double m_dPropertyTimeForPlay;      // 플레이 시간
-    double m_dPropertyBonusTimeForKill;      // 사람 한명 죽을때마다 추가시간
-    double m_dPropertyTimeForCooling;   // 게임 끝나고 기다리는 시간
+    double m_dPropertyTimeForPrepare = 10;   // 준비 시간
+    double m_dPropertyTimeForPlay = 300;      // 플레이 시간
+    double m_dPropertyBonusTimeForKill = 30;      // 사람 한명 죽을때마다 추가시간
+    double m_dPropertyTimeForCooling = 10;   // 게임 끝나고 기다리는 시간
 
     bool m_bPropertyIsAutoRole; // 역할이 자동배정 상태인지 확인
 
-    int m_iPropertyNumberOfMafia;       // 마피아 수
-    int m_iPropertyNumberOfDetective;   // 탐정 수
+    int m_iPropertyNumberOfMafia = -1;       // 마피아 수
+    int m_iPropertyNumberOfDetective = -1;   // 탐정 수
     /***************************/
     private Dictionary<int, E_PlayerRole> m_dicPlayerRoles = new Dictionary<int, E_PlayerRole>();    // 플레이어 역할 데이터, int = 플레이어의 Actor number
     //private Dictionary<int, E_PlayerRole> m_dicLivingPlayerRoles; // 현재 살아있는 플레이어 역할 데이터
@@ -53,28 +53,20 @@ public class GameManager : Singleton<GameManager>
     void Start()
     {
         m_eGameState = E_GAMESTATE.Wait;
-        m_dPropertyTimeForPrepare = 5f;
-        m_dPropertyTimeForPlay = 300;
-        m_dPropertyBonusTimeForKill = 30f;
-        m_dPropertyTimeForCooling = 5f;
-        m_iPropertyNumberOfMafia = -1;
-        m_iPropertyNumberOfDetective = -1;
 
         m_dicPlayerRoles = new Dictionary<int, E_PlayerRole>();
 
-        if (PhotonNetwork.IsMasterClient)
+        if (PhotonNetwork.IsMasterClient)   // 호스트는 대기 상태로 방 설정
         {
-            //m_dStartTime = PhotonNetwork.Time;
             m_htCustomValue = new Hashtable();
 
             m_htCustomValue.Add("GameState", m_eGameState);
             m_htCustomValue.Add("StartTime", PhotonNetwork.Time);
             m_htCustomValue.Add("EndTime", -1.0);
 
-            //m_htCustomValue.Add("StartTime", m_dStartTime);
             PhotonNetwork.CurrentRoom.SetCustomProperties(m_htCustomValue);
         }
-        else    // 게스트에겐 이미 진행되고있는 시간을 표시
+        else    // 게스트에겐 현재 방 상태와 진행 시간을 표시
         {
             m_htCustomValue = PhotonNetwork.CurrentRoom.CustomProperties;
             m_eGameState = (E_GAMESTATE)((int)m_htCustomValue["GameState"]);
@@ -82,7 +74,6 @@ public class GameManager : Singleton<GameManager>
             m_dEndTime = (double)m_htCustomValue["EndTime"];
         }
 
-        // TODO: 마피아수, 탐정수 custom property로 받기
         m_bPropertyIsAutoRole = (bool)PhotonNetwork.CurrentRoom.CustomProperties["IsAutoRole"];
         m_iPropertyNumberOfMafia = (int)PhotonNetwork.CurrentRoom.CustomProperties["NumberOfMafia"];
         m_iPropertyNumberOfDetective = (int)PhotonNetwork.CurrentRoom.CustomProperties["NumberOfDetective"];
@@ -243,7 +234,6 @@ public class GameManager : Singleton<GameManager>
 
         if (m_dProcessTimer >= m_dPropertyTimeForPrepare)
         {
-
             if (PhotonNetwork.IsMasterClient)
             {
                 SetPlayerRole();
@@ -433,6 +423,7 @@ public class GameManager : Singleton<GameManager>
         {
             if(PhotonNetwork.IsMasterClient)
             {
+                //TODO: 여기 코드 UpdateWaitProcess랑 비교해서 버그 찾기
                 if(PhotonNetwork.CurrentRoom.PlayerCount< m_iPropertyNumberOfMafia + m_iPropertyNumberOfDetective)
                     SetGameState(PhotonNetwork.Time, m_dPropertyTimeForPrepare, E_GAMESTATE.Prepare);
             }
@@ -495,7 +486,7 @@ public class GameManager : Singleton<GameManager>
     {
         foreach (KeyValuePair<int, PlayerController> _kvPair in m_dicPlayerController)
         {
-            _kvPair.Value.TeleportPlayer(UnityEngine.Random.Range(0f, 3f), UnityEngine.Random.Range(2f, 5f));
+            _kvPair.Value.TeleportPlayer(MapManager.I.GetRandomPlayerSpawnPosition());
             _kvPair.Value.a_ePlayerState = E_PlayerState.Alive;
             _kvPair.Value.a_ePlayerRole = E_PlayerRole.None;
             _kvPair.Value.a_iCurrentHealth = 100;
@@ -524,6 +515,14 @@ public class GameManager : Singleton<GameManager>
         m_dEndTime = (double)m_htCustomValue["EndTime"];
 
         UIGameManager.I.SetGameState();
+
+        if (m_eGameState == E_GAMESTATE.Play)
+            AudioManager.I.PlayRoundStart();
+        else if (m_eGameState == E_GAMESTATE.Cooling)
+        {
+            AudioManager.I.PlayRoundOver();
+            UIScoreBoardManager.I.UpdateAllPlayerScoreBoard();
+        }
     }
 
     public double GetTime()
@@ -542,30 +541,28 @@ public class GameManager : Singleton<GameManager>
     private void CheckCanPlayerPickUpWeaponRPC(int _iWeaponViewID, int _iPlayerActorNumber)
     {
         if(!PhotonNetwork.LocalPlayer.IsMasterClient)
-        {
-            Debug.LogError(nameof(CheckCanPlayerPickUpWeaponRPC) + "must be called on the master client, BUT "+ PhotonNetwork.LocalPlayer.NickName+" is not MASTER!!");
             return;
-        }
 
         WeaponBase vWeaponBase = PhotonView.Find(_iWeaponViewID).gameObject.GetComponent<WeaponBase>();
 
         if (vWeaponBase == null)
-        {
-            Debug.LogError("Player(" + _iPlayerActorNumber + ") tried to get weapon(" + _iWeaponViewID + "), But the weaponBase is null");
             return;
-        }
 
-        if (vWeaponBase.a_iOwnerPlayerActorNumber == -1 && !GetPlayerController(_iPlayerActorNumber).a_vWeaponController.a_dicWeaponInventory.ContainsKey(vWeaponBase.a_vWeaponData.a_eEquipType))
+        // 서버에서 줍고자 하는 무기의 소유 여부와 요청한 플레이어의 인벤토리에 해당 무기 계열이 없는지 확인한다.
+        if (vWeaponBase.a_iOwnerPlayerActorNumber == -1 && 
+            !GetPlayerController(_iPlayerActorNumber).a_vWeaponController.a_dicWeaponInventory.ContainsKey(vWeaponBase.a_vWeaponData.a_eEquipType))
         {
             vWeaponBase.a_iOwnerPlayerActorNumber = _iPlayerActorNumber;
             GetPlayerController(_iPlayerActorNumber).a_vWeaponController.a_dicWeaponInventory.Add(vWeaponBase.a_vWeaponData.a_eEquipType, vWeaponBase);
-            m_vPhotonView.RPC(nameof(ReturnCanPlayerPickUpWeaponRPC), PhotonNetwork.CurrentRoom.GetPlayer(_iPlayerActorNumber), _iWeaponViewID, _iPlayerActorNumber, true);
+
+            m_vPhotonView.RPC(nameof(ReturnCanPlayerPickUpWeaponRPC), 
+                PhotonNetwork.CurrentRoom.GetPlayer(_iPlayerActorNumber), _iWeaponViewID, _iPlayerActorNumber, true);
         }
         else
         {
-            m_vPhotonView.RPC(nameof(ReturnCanPlayerPickUpWeaponRPC), PhotonNetwork.CurrentRoom.GetPlayer(_iPlayerActorNumber), _iWeaponViewID, _iPlayerActorNumber, false);
+            m_vPhotonView.RPC(nameof(ReturnCanPlayerPickUpWeaponRPC), 
+                PhotonNetwork.CurrentRoom.GetPlayer(_iPlayerActorNumber), _iWeaponViewID, _iPlayerActorNumber, false);
         }
-
     }
 
     // 무기를 주우려는 플레이어에게 무기 획득 가능 여부를 알려준다.
@@ -573,21 +570,14 @@ public class GameManager : Singleton<GameManager>
     private void ReturnCanPlayerPickUpWeaponRPC(int _iWeaponViewID, int _iPlayerActorNumber, bool _bCanPickUp)
     {
         if(!_bCanPickUp)
-        {
-            Debug.LogWarning("Player(" + PhotonNetwork.LocalPlayer.NickName + ") tried to get weapon(" + _iWeaponViewID + "), But the weaponBase is not on the field");
             return;
-        }
 
         WeaponController vWeaponController = GetPlayerController(_iPlayerActorNumber).a_vWeaponController;
 
         if (vWeaponController == null)
-        {
-            Debug.LogError("Player(" + PhotonNetwork.LocalPlayer.NickName + ") tried to get weapon(" + _iWeaponViewID + "), But the weaponManager is null");
             return;
-        }
 
         vWeaponController.PickUpWeapon(_iWeaponViewID);
-
     }
 
     // 해당 플레이어가 시체의 첫번째 발견자인지 확인

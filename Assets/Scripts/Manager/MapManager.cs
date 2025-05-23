@@ -9,6 +9,7 @@ using System;
 public class MapManager : Singleton<MapManager>
 {
     public List<WeaponSpawn> weaponSpawnPoints = new List<WeaponSpawn>();
+    public List<Transform> m_vPlayerSpawnPoints = new List<Transform>();
 
     [SerializeField] Transform m_vDroppedItem;
     public Transform a_vDroppedItem { get { return m_vDroppedItem; } }
@@ -26,6 +27,11 @@ public class MapManager : Singleton<MapManager>
     private PlayerDeadController m_vNearestBody = null;
     public PlayerDeadController a_vNearestBody { get => m_vNearestBody; }
     private Coroutine m_coFindNearestBody = null;
+
+    public Vector3 GetRandomPlayerSpawnPosition()
+    {
+        return m_vPlayerSpawnPoints[UnityEngine.Random.Range(0, m_vPlayerSpawnPoints.Count)].position;
+    }
 
     public void InitVariable()
     {

@@ -22,10 +22,8 @@ public class WeaponShotgun : WeaponBase
             를 쓰면 instantiate 한 오브젝트의 rpc를 호출할 수 있다.
             */
 
-            for (int i = 0; i < 10; i++)
-            {
-                m_vPhotonView.RPC(nameof(base.ShootRPC), RpcTarget.All, m_vMuzzlePosition.position, Quaternion.Euler(0f, 0f, _fAngle + UnityEngine.Random.Range(-15f, 15f)), _iShooterActorNumber, m_vWeaponData.a_iWeaponId);
-            }
+            m_vPhotonView.RPC(nameof(base.ShootRPC), RpcTarget.All, m_vMuzzlePosition.position, _fAngle, _iShooterActorNumber, m_vWeaponData.a_iWeaponId);
+
 
             m_iCurrentAmmo -= 1;
             SetAmmoUI();
